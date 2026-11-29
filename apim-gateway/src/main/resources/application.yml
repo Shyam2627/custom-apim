@@ -78,9 +78,9 @@ resilience4j:
  timelimiter:
   instances:
    default:
-    timeout-duration: 10s
+    timeout-duration: 45s
    typicodeCircuitBreaker:
-    timeout-duration: 10s
+    timeout-duration: 45s
 
 logging:
   file:
