@@ -105,6 +105,12 @@ class RouteAndSecurityTests {
             .expectHeader().contentTypeCompatibleWith(MediaType.TEXT_HTML);
 
         webTestClient.get()
+            .uri("/gateway-check.html")
+            .exchange()
+            .expectStatus().isOk()
+            .expectHeader().contentTypeCompatibleWith(MediaType.TEXT_HTML);
+
+        webTestClient.get()
             .uri("/admin/apis")
             .exchange()
             .expectStatus().isUnauthorized();

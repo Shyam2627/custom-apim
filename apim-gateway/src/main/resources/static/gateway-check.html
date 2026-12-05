@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Gateway Check | APIM</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172322;
+      --muted: #64716f;
+      --line: #d7dfdc;
+      --paper: #f3f6f3;
+      --surface: #ffffff;
+      --forest: #164b42;
+      --forest-dark: #103c35;
+      --lime: #d4ef76;
+      --red: #a2382a;
+      --amber: #9a6512;
+      font-family: "Segoe UI Variable", "Trebuchet MS", sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; min-height: 100vh; }
+    button, input { font: inherit; letter-spacing: 0; }
+    button { cursor: pointer; }
+    .topbar {
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 0 30px;
+      color: #f5f8f4;
+      background: var(--forest-dark);
+      border-bottom: 3px solid var(--lime);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 650; }
+    .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; color: var(--forest-dark); background: var(--lime); font-size: 12px; font-weight: 800; }
+    .top-links { display: flex; gap: 18px; }
+    .top-links a { color: #d1dfd9; font-size: 12px; text-decoration: none; }
+    .top-links a:hover { color: #fff; }
+    main { max-width: 1180px; margin: 0 auto; padding: 26px 30px 42px; }
+    .heading { margin-bottom: 20px; }
+    .eyebrow { margin: 0 0 6px; color: var(--forest); font-size: 11px; font-weight: 750; text-transform: uppercase; }
+    h1 { margin: 0; font-size: 27px; font-weight: 680; }
+    .heading p { margin: 7px 0 0; color: var(--muted); font-size: 13px; }
+    .probe {
+      display: grid;
+      grid-template-columns: minmax(240px, 1fr) minmax(240px, 1fr) auto;
+      align-items: end;
+      gap: 12px;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--forest);
+    }
+    label { display: block; margin-bottom: 6px; color: #40514e; font-size: 11px; font-weight: 700; }
+    input { width: 100%; min-height: 40px; padding: 8px 10px; color: var(--ink); background: #fff; border: 1px solid #becbc6; border-radius: 2px; outline: none; }
+    input:focus { border-color: #267c70; box-shadow: 0 0 0 2px #267c7024; }
+    .btn { min-height: 40px; padding: 8px 16px; border: 1px solid var(--forest); border-radius: 2px; color: #fff; background: var(--forest); font-size: 12px; font-weight: 700; }
+    .btn:hover { background: var(--forest-dark); }
+    .btn:disabled { cursor: wait; opacity: .65; }
+    .layout { display: grid; grid-template-columns: 1.35fr .65fr; gap: 18px; margin-top: 18px; }
+    .panel { background: var(--surface); border: 1px solid var(--line); }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+    .panel-head h2 { margin: 0; font-size: 14px; }
+    .summary { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
+    .timeline { padding: 6px 16px 14px; }
+    .step { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: start; padding: 14px 0; border-bottom: 1px solid #e7ece9; }
+    .step:last-child { border-bottom: 0; }
+    .step-icon { display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: var(--muted); background: #f8faf8; font-size: 11px; font-weight: 800; }
+    .step.pass .step-icon { color: var(--forest); background: #e6f1ed; border-color: #bad1c7; }
+    .step.fail .step-icon { color: var(--red); background: #fae9e5; border-color: #dfb5ad; }
+    .step.warn .step-icon { color: var(--amber); background: #fff3da; border-color: #dfc48f; }
+    .step-title { margin: 1px 0 4px; font-size: 13px; }
+    .step-detail { color: var(--muted); font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; }
+    .step-time { color: var(--muted); font-size: 10px; white-space: nowrap; }
+    .empty { padding: 28px 16px; color: var(--muted); font-size: 12px; }
+    .response { padding: 14px 16px 16px; }
+    .status-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .status-code { font-size: 26px; font-weight: 750; }
+    .status-code.pending { color: var(--muted); }
+    .duration { color: var(--muted); font-size: 11px; }
+    .response-block { margin: 0; min-height: 180px; max-height: 330px; overflow: auto; padding: 12px; color: #dce7e2; background: var(--forest-dark); border: 1px solid #1d5148; font: 11px/1.55 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .hint { margin: 10px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    @media (max-width: 860px) {
+      main { padding: 21px 18px 34px; }
+      .topbar { padding: 0 18px; }
+      .probe { grid-template-columns: 1fr 1fr; }
+      .probe .btn { grid-column: 1 / -1; }
+      .layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .topbar { min-height: 58px; padding: 0 14px; }
+      .top-links { gap: 10px; }
+      main { padding: 18px 12px 28px; }
+      .probe { grid-template-columns: 1fr; }
+      .probe .btn { grid-column: auto; }
+      h1 { font-size: 23px; }
+      .step { grid-template-columns: 28px 1fr; }
+      .step-time { grid-column: 2; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">AP</span><span>Gateway runtime</span></div>
+    <nav class="top-links" aria-label="Gateway navigation">
+      <a href="/admin.html">Registry</a>
+      <a href="/gateway-check.html" aria-current="page">Gateway check</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="heading">
+      <p class="eyebrow">Diagnostics / Request trace</p>
+      <h1>What the gateway checked</h1>
+      <p>Send a real request through the gateway and inspect each decision in order.</p>
+    </div>
+
+    <section class="probe" aria-label="Gateway request probe">
+      <div>
+        <label for="requestPath">Request path</label>
+        <input id="requestPath" type="text" value="/api/v1/user-service/" spellcheck="false">
+      </div>
+      <div>
+        <label for="accessToken">Access token (optional)</label>
+        <input id="accessToken" type="password" autocomplete="off" placeholder="Bearer token">
+      </div>
+      <button class="btn" id="runButton" type="button">Run gateway check</button>
+    </section>
+
+    <div class="layout">
+      <section class="panel" aria-labelledby="timelineHeading">
+        <div class="panel-head">
+          <h2 id="timelineHeading">Check sequence</h2>
+          <span class="summary" id="summary">Waiting for a request</span>
+        </div>
+        <div class="timeline" id="timeline">
+          <div class="empty">Enter a gateway path, add a token if the API requires one, and run the check.</div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="responseHeading">
+        <div class="panel-head"><h2 id="responseHeading">Response</h2></div>
+        <div class="response">
+          <div class="status-line"><span class="status-code pending" id="statusCode">--</span><span class="duration" id="duration">No response yet</span></div>
+          <pre class="response-block" id="responseBody">Response body and gateway headers will appear here.</pre>
+          <p class="hint">This view reports results visible to the caller. Server-side route logs provide the underlying gateway route details.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const pathInput = document.getElementById("requestPath");
+      const tokenInput = document.getElementById("accessToken");
+      const runButton = document.getElementById("runButton");
+      const timeline = document.getElementById("timeline");
+      const summary = document.getElementById("summary");
+      const statusCode = document.getElementById("statusCode");
+      const duration = document.getElementById("duration");
+      const responseBody = document.getElementById("responseBody");
+
+      function addStep(icon, title, detail, state = "") {
+        const row = document.createElement("div");
+        row.className = `step ${state}`.trim();
+        const mark = document.createElement("span");
+        mark.className = "step-icon";
+        mark.textContent = icon;
+        const copy = document.createElement("div");
+        const heading = document.createElement("p");
+        heading.className = "step-title";
+        heading.textContent = title;
+        const text = document.createElement("div");
+        text.className = "step-detail";
+        text.textContent = detail;
+        copy.append(heading, text);
+        const time = document.createElement("span");
+        time.className = "step-time";
+        time.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        row.append(mark, copy, time);
+        timeline.append(row);
+      }
+
+      function readableBody(text) {
+        if (!text) return "(empty body)";
+        try { return JSON.stringify(JSON.parse(text), null, 2); }
+        catch { return text; }
+      }
+
+      async function run() {
+        let path = pathInput.value.trim();
+        if (!path.startsWith("/")) path = `/${path}`;
+        if (!path.startsWith("/api/v1/") && path !== "/actuator/health") {
+          summary.textContent = "Invalid gateway path";
+          timeline.replaceChildren();
+          addStep("!", "Gateway path format", "Use /api/v1/<context>/<path> or /actuator/health.", "fail");
+          return;
+        }
+
+        runButton.disabled = true;
+        summary.textContent = "Running checks";
+        timeline.replaceChildren();
+        statusCode.className = "status-code pending";
+        statusCode.textContent = "--";
+        duration.textContent = "Checking...";
+        responseBody.textContent = "Waiting for gateway response...";
+
+        const started = performance.now();
+        addStep("1", "Gateway health", "Checking /actuator/health before the route probe.", "warn");
+
+        try {
+          const healthResponse = await fetch("/actuator/health", { cache: "no-store" });
+          const healthBody = await healthResponse.text();
+          timeline.querySelector(".step:last-child").remove();
+          addStep("1", "Gateway health", healthResponse.ok ? "Health endpoint responded successfully." : `Health endpoint returned HTTP ${healthResponse.status}.`, healthResponse.ok ? "pass" : "fail");
+
+          addStep("2", "Request format", `Method: GET; path: ${path}`, "pass");
+
+          const headers = new Headers();
+          if (tokenInput.value.trim()) headers.set("Authorization", `Bearer ${tokenInput.value.trim()}`);
+          addStep("3", "Authentication", tokenInput.value.trim() ? "Bearer token was included in the request." : "No bearer token was included.", tokenInput.value.trim() ? "warn" : "warn");
+
+          const probeStarted = performance.now();
+          const response = await fetch(path, { headers, cache: "no-store" });
+          const elapsed = Math.round(performance.now() - probeStarted);
+          const totalElapsed = Math.round(performance.now() - started);
+          const text = await response.text();
+          const correlationId = response.headers.get("X-Correlation-ID");
+
+          let routeState = "pass";
+          let routeDetail = `Gateway handled the request and returned HTTP ${response.status}.`;
+          if (response.status === 404) { routeState = "warn"; routeDetail = "No matching gateway route or upstream resource was found."; }
+          if ([401, 403].includes(response.status)) { routeState = "fail"; routeDetail = response.status === 401 ? "Authentication failed or a token was not provided." : "The token lacks the required scope for this route."; }
+          if ([429].includes(response.status)) { routeState = "fail"; routeDetail = "The gateway rate limit rejected this request."; }
+          if ([502, 503, 504].includes(response.status)) { routeState = "fail"; routeDetail = "The route matched, but the upstream service or fallback could not complete the request."; }
+
+          addStep("4", "Route and scope check", routeDetail, routeState);
+          addStep("5", "Rate limit check", response.status === 429 ? "Request count exceeded the configured requests-per-minute limit." : "No 429 response was returned; the request was within the limit.", response.status === 429 ? "fail" : "pass");
+          addStep("6", "Correlation ID", correlationId ? `X-Correlation-ID: ${correlationId}` : "The response did not include a correlation ID.", correlationId ? "pass" : "warn");
+
+          let upstreamDetail = "No upstream failure status was returned.";
+          let upstreamState = "pass";
+          if ([502, 503, 504].includes(response.status)) { upstreamDetail = `HTTP ${response.status} indicates an upstream or circuit-breaker outcome.`; upstreamState = "fail"; }
+          else if (response.status >= 400) { upstreamDetail = `The gateway returned HTTP ${response.status}; inspect the body for the exact rejection or upstream error.`; upstreamState = "warn"; }
+          addStep("7", "Upstream result", upstreamDetail, upstreamState);
+
+          statusCode.className = "status-code";
+          statusCode.textContent = String(response.status);
+          duration.textContent = `${elapsed} ms probe / ${totalElapsed} ms total`;
+          responseBody.textContent = readableBody(text);
+
+          if (routeState === "pass" && upstreamState === "pass") summary.textContent = "Gateway checks passed";
+          else if (routeState === "fail" || upstreamState === "fail") summary.textContent = "One or more checks failed";
+          else summary.textContent = "Gateway response needs attention";
+        } catch (error) {
+          timeline.querySelector(".step:last-child")?.remove();
+          addStep("!", "Request failed", error.message, "fail");
+          statusCode.className = "status-code";
+          statusCode.textContent = "ERR";
+          duration.textContent = `${Math.round(performance.now() - started)} ms total`;
+          responseBody.textContent = error.stack || error.message;
+          summary.textContent = "Check could not complete";
+        } finally {
+          runButton.disabled = false;
+        }
+      }
+
+      runButton.addEventListener("click", run);
+      pathInput.addEventListener("keydown", event => {
+        if (event.key === "Enter") run();
+      });
+    })();
+  </script>
+</body>
+</html>

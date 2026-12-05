@@ -33,7 +33,7 @@ public class SecurityConfig {
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers("/actuator/health", "/actuator/info").permitAll()
                         .pathMatchers("/fallback/**").permitAll()
-                    .pathMatchers("/admin.html").permitAll()
+                        .pathMatchers("/admin.html", "/gateway-check.html").permitAll()
                         .pathMatchers("/admin/apis", "/admin/apis/**").hasAuthority("SCOPE_apim.admin")
                         .pathMatchers("/admin/hosts", "/admin/hosts/**").hasAuthority("SCOPE_apim.admin")
                         .pathMatchers("/api/v1/**").access(apiScopeAuthorizationManager)
