@@ -82,6 +82,10 @@ resilience4j:
    typicodeCircuitBreaker:
     timeout-duration: 10s
 
+access:
+ enforce: ${APP_ACCESS_ENFORCE:true}
+ initial-users: ${APP_ACCESS_INITIAL_USERS:}
+
 logging:
   file:
    name: logs/apim-gateway.log

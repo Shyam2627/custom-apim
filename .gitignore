@@ -9,3 +9,5 @@ target/
 .settings/
 .classpath
 *.temp-*
+
+apim-gateway/logs/

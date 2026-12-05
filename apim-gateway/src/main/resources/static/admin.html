@@ -225,6 +225,26 @@
       <p class="host-hint">Only approve trusted DNS hostnames. Hosts used by an API cannot be removed.</p>
     </section>
 
+    <section class="panel hosts-panel" aria-labelledby="usersHeading">
+      <div class="panel-head">
+        <h2 id="usersHeading">Approved users (Microsoft Entra)</h2>
+        <span class="heading-count" id="userCount">0 users</span>
+      </div>
+      <form class="host-controls" id="userForm" style="grid-template-columns: minmax(200px, 1.4fr) minmax(140px, 1fr) auto;">
+        <div>
+          <label for="userEmail">Email address</label>
+          <input id="userEmail" type="text" inputmode="email" required pattern="[^@\s]+@[^@\s]+\.[^@\s]{2,}" placeholder="name@company.com">
+        </div>
+        <div>
+          <label for="userRole">Access role</label>
+          <select id="userRole" required><option value="">Connect to load roles</option></select>
+        </div>
+        <button class="btn" type="submit">Approve user</button>
+      </form>
+      <div class="host-list" id="userList" aria-live="polite"><div class="empty-list">Connect to load approved users.</div></div>
+      <p class="host-hint">Adding an email invites outside users to your tenant and assigns the role in Microsoft Entra. They sign in with Microsoft on the API tester. Removing revokes the role; an existing token works until it expires.</p>
+    </section>
+
     <div class="workspace">
       <section class="panel" aria-labelledby="listHeading">
         <div class="panel-head">
@@ -296,16 +316,23 @@
     </div>
   </main>
 
+  <script src="/msal-browser.min.js"></script>
   <script>
     (() => {
       const apiEndpoint = "/admin/apis";
       const hostsEndpoint = "/admin/hosts";
+      const usersEndpoint = "/admin/users";
+      const rolesEndpoint = "/admin/roles";
       const tokenInput = document.getElementById("adminToken");
       const apiList = document.getElementById("apiList");
       const form = document.getElementById("apiForm");
       const hostForm = document.getElementById("hostForm");
       const hostInput = document.getElementById("hostInput");
       const hostList = document.getElementById("hostList");
+      const userForm = document.getElementById("userForm");
+      const userEmail = document.getElementById("userEmail");
+      const userRole = document.getElementById("userRole");
+      const userList = document.getElementById("userList");
       const notice = document.getElementById("notice");
       const fields = {
         id: document.getElementById("apiId"),
@@ -321,6 +348,8 @@
       let accessToken = "";
       let definitions = [];
       let hosts = [];
+      let users = [];
+      let roles = [];
       let selectedId = null;
 
       function setNotice(message, kind = "") {
@@ -334,6 +363,7 @@
       }
 
       async function request(path = "", options = {}, endpoint = apiEndpoint) {
+        await acquire();
         if (!accessToken) throw new Error("Connect with an Entra admin token first.");
         const headers = new Headers(options.headers || {});
         headers.set("Authorization", `Bearer ${accessToken}`);
@@ -413,6 +443,52 @@
         }
       }
 
+      function renderUsers() {
+        document.getElementById("userCount").textContent = `${users.length} ${users.length === 1 ? "user" : "users"}`;
+        userRole.replaceChildren();
+        for (const role of roles) {
+          const option = document.createElement("option");
+          option.value = role.value;
+          option.textContent = role.value + (role.name && role.name !== role.value ? " - " + role.name : "");
+          userRole.append(option);
+        }
+        if (roles.length === 0) {
+          const option = document.createElement("option");
+          option.value = "";
+          option.textContent = "No roles found";
+          userRole.append(option);
+        }
+        userList.replaceChildren();
+        if (users.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-list";
+          empty.textContent = "No users have a role yet.";
+          userList.append(empty);
+          return;
+        }
+        for (const user of users) {
+          const chip = document.createElement("div");
+          chip.className = "host-chip";
+          const label = document.createElement("span");
+          label.textContent = `${user.email} - ${user.role} - ${user.status}`;
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.textContent = "Remove";
+          remove.setAttribute("aria-label", `Remove ${user.email}`);
+          remove.addEventListener("click", async () => {
+            try {
+              await request(`/${encodeURIComponent(user.id)}`, { method: "DELETE" }, usersEndpoint);
+              setNotice(`Removed the ${user.role} role from ${user.email}.`, "success");
+              await loadDefinitions();
+            } catch (error) {
+              setNotice(error.message, "error");
+            }
+          });
+          chip.append(label, remove);
+          userList.append(chip);
+        }
+      }
+
       function selectDefinition(definition) {
         selectedId = definition.id;
         fields.id.value = definition.id;
@@ -448,16 +524,21 @@
 
       async function loadDefinitions() {
         try {
-          const [loadedDefinitions, loadedHosts] = await Promise.all([
+          const [loadedDefinitions, loadedHosts, loadedUsers, loadedRoles] = await Promise.all([
             request(),
-            request("", {}, hostsEndpoint)
+            request("", {}, hostsEndpoint),
+            request("", {}, usersEndpoint).catch(error => { setNotice(error.message, "error"); return []; }),
+            request("", {}, rolesEndpoint).catch(() => [])
           ]);
           definitions = loadedDefinitions;
           hosts = loadedHosts;
+          users = loadedUsers;
+          roles = loadedRoles;
           setConnection(true);
-          setNotice("API definitions loaded.", "success");
+          if (users.length || roles.length) setNotice("API definitions and users loaded.", "success");
           renderList();
           renderHosts();
+          renderUsers();
         } catch (error) {
           setConnection(false);
           setNotice(error.message, "error");
@@ -497,11 +578,58 @@
         tokenInput.value = "";
         definitions = [];
         hosts = [];
+        users = [];
+        roles = [];
         setConnection(false);
         setNotice("Token cleared from this page.");
         resetForm();
         renderHosts();
+        renderUsers();
       });
+
+      // ---- Microsoft sign-in (authorization code + PKCE). Falls back to the pasted token when not configured. ----
+      let pca = null;
+      let authScopes = [];
+      function decodeClaims(token) {
+        try {
+          const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+          return JSON.parse(atob(part + "=".repeat((4 - part.length % 4) % 4)));
+        } catch (error) { return {}; }
+      }
+      async function acquire() {
+        if (!pca || !pca.getActiveAccount()) return;
+        accessToken = (await pca.acquireTokenSilent({ scopes: authScopes, account: pca.getActiveAccount() })).accessToken;
+      }
+      async function initAuth() {
+        if (typeof msal === "undefined") return;
+        let config;
+        try { config = await (await fetch("/ui-config")).json(); } catch (error) { return; }
+        if (!config.clientId || !config.tenantId || !config.apiAppId) return;
+        authScopes = ["api://" + config.apiAppId + "/.default"];
+        pca = new msal.PublicClientApplication({
+          auth: { clientId: config.clientId, authority: "https://login.microsoftonline.com/" + config.tenantId,
+                  redirectUri: location.origin + "/admin.html" },
+          cache: { cacheLocation: "sessionStorage" }
+        });
+        await pca.initialize();
+        let result = null;
+        try { result = await pca.handleRedirectPromise(); }
+        catch (error) { setNotice("Sign-in failed: " + error.message, "error"); return; }
+        const account = (result && result.account) || pca.getAllAccounts()[0];
+        if (!account) { pca.loginRedirect({ scopes: authScopes }); return; }
+        pca.setActiveAccount(account);
+        await acquire();
+        const claims = decodeClaims(accessToken);
+        const granted = [].concat(claims.roles || [], typeof claims.scp === "string" ? claims.scp.split(" ") : []);
+        if (!granted.includes("apim.admin")) {
+          document.querySelector(".workspace").style.display = "none";
+          document.querySelectorAll(".hosts-panel").forEach(panel => { panel.style.display = "none"; });
+          setNotice("Signed in as " + account.username + ". Only administrators can add or change APIs, hosts, or users. Use the API tester to call the APIs you have access to.", "error");
+          return;
+        }
+        setNotice("Signed in as " + account.username + ". Loading...");
+        loadDefinitions();
+      }
 
       document.getElementById("refreshButton").addEventListener("click", loadDefinitions);
       document.getElementById("newButton").addEventListener("click", resetForm);
@@ -519,6 +647,23 @@
           }, hostsEndpoint);
           hostInput.value = "";
           setNotice(`${host} approved. You can now register APIs for this host.`, "success");
+          await loadDefinitions();
+        } catch (error) {
+          setNotice(error.message, "error");
+        }
+      });
+
+      userForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!userForm.reportValidity()) return;
+        const email = userEmail.value.trim().toLowerCase();
+        try {
+          await request("", {
+            method: "POST",
+            body: JSON.stringify({ email, role: userRole.value })
+          }, usersEndpoint);
+          userEmail.value = "";
+          setNotice(`${email} approved with role ${userRole.value}. Outside users receive an invitation email first.`, "success");
           await loadDefinitions();
         } catch (error) {
           setNotice(error.message, "error");
@@ -567,6 +712,7 @@
 
       renderList();
       renderHosts();
+    initAuth();
     })();
   </script>
 </body>

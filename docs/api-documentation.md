@@ -117,3 +117,44 @@ Example external service:
 ```
 
 A gateway context must be unique. Approve the upstream host separately in `/admin/hosts` before adding or updating the API.
+
+## Microsoft Entra sign-in and API tester
+
+Open `/tryit.html` to:
+
+- Sign in with Microsoft Entra ID through MSAL.
+- Paste a bearer token manually for testing.
+- View decoded JWT subject, issuer, audience, expiry, scopes, and app roles.
+- List APIs from the runtime registry.
+- Send GET, POST, PUT, and DELETE requests through the gateway.
+- Display the gateway authorization flow and response status.
+
+UI identifiers are public configuration values:
+
+```text
+APP_UI_TENANT_ID
+APP_UI_CLIENT_ID
+APP_UI_API_APP_ID
+```
+
+The API tester never stores or logs the token outside page memory. The gateway still enforces JWT and scope checks on every API call.
+
+## Entra user-role administration
+
+Administrators with `SCOPE_apim.admin` can use `/admin.html` to:
+
+- List Entra app roles
+- List users already assigned to the API
+- Invite a guest user and assign an app role
+- Remove an app-role assignment
+
+Endpoints:
+
+```text
+GET    /admin/roles
+GET    /admin/users
+POST   /admin/users
+DELETE /admin/users/{assignmentId}
+```
+
+Microsoft Graph requires gateway application permissions for user lookup, invitations, and app-role assignment management.

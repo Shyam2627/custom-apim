@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API Tester | APIM</title>
+<style>
+:root{--ink:#172322;--muted:#64716f;--line:#d7dfdc;--paper:#f3f6f3;--surface:#fff;--forest:#164b42;--forest-dark:#103c35;--lime:#d4ef76;--coral:#bd4d3c;--coral-pale:#fae9e5;--mint:#e6f1ed;--amber:#a86a12;--amber-pale:#fbf1dc;--focus:#267c70;
+font-family:"Segoe UI Variable","Trebuchet MS",sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0;min-width:320px}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.top{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 28px;color:#f5f8f4;background:var(--forest-dark);border-bottom:3px solid var(--lime)}
+.brand{display:flex;align-items:center;gap:12px;font-weight:650;font-size:15px}
+.mark{display:grid;place-items:center;width:32px;height:32px;background:var(--lime);color:var(--forest-dark);font-weight:800;font-size:12px}
+.top a{color:#d1dfd9;font-size:12px}
+main{max-width:1380px;margin:0 auto;padding:24px 28px 44px}
+h1{margin:0 0 4px;font-size:26px;font-weight:680}
+.lead{margin:0 0 20px;color:var(--muted);font-size:13px;max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(280px,.8fr) minmax(420px,1.7fr);gap:18px;align-items:start}
+.col{display:grid;gap:18px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);min-width:0}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line)}
+.ph h2{margin:0;font-size:14px;font-weight:700}
+.pb{padding:15px 16px}
+label{display:block;margin-bottom:5px;color:#40514e;font-size:11px;font-weight:700}
+input,select,textarea{width:100%;min-height:38px;padding:8px 10px;color:var(--ink);background:#fff;border:1px solid #becbc6;border-radius:2px;outline:none}
+input:focus,select:focus,textarea:focus,button:focus-visible{border-color:var(--focus);box-shadow:0 0 0 2px #267c7033}
+textarea{min-height:70px;font-family:ui-monospace,Consolas,monospace;font-size:12px;resize:vertical}
+.btn{min-height:38px;padding:8px 14px;border:1px solid var(--forest);border-radius:2px;color:#fff;background:var(--forest);font-size:12px;font-weight:700;white-space:nowrap}
+.btn:hover{background:var(--forest-dark)}.btn.sec{color:var(--forest);background:#fff}.btn.sec:hover{background:var(--mint)}
+.row{display:flex;gap:8px;align-items:end}.row>*{min-width:0}
+.hint{margin:7px 0 0;color:var(--muted);font-size:11px;line-height:1.45}
+.kv{display:grid;grid-template-columns:78px 1fr;gap:6px 10px;margin:12px 0 0;font-size:12px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere}
+.chip{display:inline-block;margin:0 4px 4px 0;padding:2px 7px;background:var(--mint);border:1px solid #c9ddd5;color:var(--forest-dark);font-size:11px}
+.api{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:11px 15px;text-align:left;background:#fff;border:0;border-bottom:1px solid #e7ece9;color:var(--ink)}
+.api:hover{background:#f4f8f5}.api.sel{background:var(--mint);box-shadow:inset 3px 0 var(--forest)}
+.api strong{display:block;font-size:13px}.api small{display:block;margin-top:3px;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.badge{flex:none;padding:3px 8px;font-size:11px;font-weight:700;border:1px solid}
+.b-ok{color:var(--forest);background:var(--mint);border-color:#b7d3c8}.b-no{color:var(--coral);background:var(--coral-pale);border-color:#e3bbb3}
+.b-wait{color:var(--muted);background:#eef1ef;border-color:var(--line)}.b-warn{color:var(--amber);background:var(--amber-pale);border-color:#ebd29d}
+.rq{display:grid;grid-template-columns:110px 1fr auto;gap:8px;align-items:end}
+.flow{list-style:none;margin:0;padding:6px 16px 14px}
+.flow li{position:relative;display:grid;grid-template-columns:26px 1fr;gap:12px;padding:9px 0}
+.flow li:not(:last-child)::before{content:"";position:absolute;left:12px;top:34px;bottom:-8px;width:2px;background:var(--line)}
+.dot{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font-size:12px;font-weight:800;color:#fff;background:#9aa6a3}
+.pass .dot{background:var(--forest)}.fail .dot{background:var(--coral)}.warn .dot{background:var(--amber)}.skip .dot{background:#c3ccc9}
+.flow h3{margin:2px 0 2px;font-size:13px;font-weight:700}.flow p{margin:0;color:var(--muted);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.fail h3{color:var(--coral)}.skip h3,.skip p{color:#9aa6a3}
+.flow li.in{animation:in .22s ease both;animation-delay:calc(var(--i)*70ms)}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+@media (prefers-reduced-motion:reduce){.flow li.in{animation:none}}
+.empty{padding:18px 16px;color:var(--muted);font-size:12px}
+.status{font-weight:800;font-size:18px}.s2{color:var(--forest)}.s4{color:var(--amber)}.s5{color:var(--coral)}
+pre{margin:0;padding:12px;max-height:260px;overflow:auto;background:#101b19;color:#d8e6e1;font-size:12px;line-height:1.5}
+details{margin-top:10px;font-size:12px}summary{cursor:pointer;color:var(--forest);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:7px 12px;text-align:left;border-bottom:1px solid #e7ece9}th{color:var(--muted);font-weight:700}
+.tw{overflow-x:auto}
+@media (max-width:900px){.grid{grid-template-columns:1fr}.rq{grid-template-columns:1fr}main{padding:18px 14px 40px}.top{padding:0 14px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark">AP</span>APIM API Tester</div>
+  <a href="/admin.html" id="adminLink" hidden>API registry</a>
+</header>
+<main>
+  <h1>Test the APIs your token can call</h1>
+  <p class="lead">Paste an access token, see which APIs it can reach, send a request, and follow it through each check the gateway makes.</p>
+  <div class="grid">
+    <div class="col">
+      <section class="panel">
+        <div class="ph"><h2>1. Your token</h2></div>
+        <div class="pb">
+          <div id="authRow" hidden style="margin-bottom:14px">
+            <div class="row"><button class="btn" id="signin">Sign in with Microsoft</button><button class="btn sec" id="signout" hidden>Sign out</button></div>
+            <p class="hint" id="who">Sign in with your work or school email. Your access comes from the roles assigned to you.</p>
+          </div>
+          <div id="manualBox"><label for="token">Or paste an access token</label>
+          <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a bearer token">
+          <div class="row" style="margin-top:10px">
+            <button class="btn" id="connect">Check access</button>
+            <button class="btn sec" id="local" title="Only works with the local Spring profile">Use local dev token</button>
+          </div>
+          <p class="hint">The token stays in this page's memory only. It is never stored or sent anywhere except your gateway.</p></div>
+          <div id="tokenInfo"></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="ph"><h2>2. APIs and your access</h2></div>
+        <div id="apiList"><div class="empty">Check access to see which APIs your token can call.</div></div>
+        <div class="pb" style="border-top:1px solid var(--line)">
+          <p class="hint" id="listNote" style="margin:0"></p>
+        </div>
+      </section>
+    </div>
+    <div class="col">
+      <section class="panel">
+        <div class="ph"><h2>3. Send a request</h2></div>
+        <div class="pb">
+          <div class="rq">
+            <div><label for="method">Method</label><select id="method"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option></select></div>
+            <div><label for="path">Path</label><input id="path" type="text" value="/api/v1/user-service/users" spellcheck="false"></div>
+            <button class="btn" id="send">Send request</button>
+          </div>
+          <div style="margin-top:10px"><label for="body">JSON body (optional)</label><textarea id="body" placeholder='{"name":"example"}'></textarea></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="ph"><h2>4. What the gateway checked</h2><span class="hint" style="margin:0" id="flowNote"></span></div>
+        <ol class="flow" id="flow"><li class="skip"><span class="dot">-</span><div><h3>No request yet</h3><p>Send a request to see each check, in the order the gateway runs them.</p></div></li></ol>
+        <p class="hint" style="padding:0 16px 14px;margin:0">Gateway steps are inferred from the response status. The gateway does not report its internal decisions.</p>
+      </section>
+      <section class="panel">
+        <div class="ph"><h2>Response</h2><span id="resHead"></span></div>
+        <div class="pb" id="res"><span class="hint" style="margin:0">Nothing sent yet.</span></div>
+      </section>
+      <section class="panel">
+        <div class="ph"><h2>Request history</h2></div>
+        <div class="tw"><table><thead><tr><th>Time</th><th>Request</th><th>Status</th><th>Duration</th></tr></thead><tbody id="hist"><tr><td colspan="4" class="empty">No requests yet.</td></tr></tbody></table></div>
+      </section>
+    </div>
+  </div>
+</main>
+<script src="/msal-browser.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let token = '', claims = null, apis = [], access = {}, history = [];
+const auth = () => token ? { Authorization: 'Bearer ' + token } : {};
+const base = p => p.replace(/\/?\*\*$/, '/');
+
+function decode(t) {
+  const p = t.split('.'); if (p.length !== 3) return null;
+  try {
+    const b = p[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(decodeURIComponent(escape(atob(b + '='.repeat((4 - b.length % 4) % 4)))));
+  } catch (e) { return null; }
+}
+function scopesOf(c) {
+  if (!c) return null;
+  const s = c.scp ?? c.scope;
+  const a = Array.isArray(s) ? s : typeof s === 'string' ? s.split(' ').filter(Boolean) : [];
+  return a.concat(Array.isArray(c.roles) ? c.roles : []);   // app roles count as access, like the gateway
+}
+function expText(c) {
+  if (!c || !c.exp) return 'not set';
+  const m = Math.round((c.exp * 1000 - Date.now()) / 60000);
+  return m < 0 ? 'expired ' + (-m) + ' min ago' : 'in ' + m + ' min';
+}
+
+function renderToken() {
+  const el = $('tokenInfo');
+  // the registry link is only for administrators; the gateway enforces this too
+  $('adminLink').hidden = !(claims ? (scopesOf(claims) || []).includes('apim.admin') : token.length > 0);
+  if (!token) { el.innerHTML = ''; return; }
+  if (!claims) {
+    el.innerHTML = '<dl class="kv"><dt>Type</dt><dd>Not a JWT. The local dev profile accepts a fixed token, so claims cannot be shown here.</dd></dl>';
+    return;
+  }
+  const sc = scopesOf(claims) || [];
+  let rows = `<dt>Subject</dt><dd>${esc(claims.sub || claims.oid || '-')}</dd>
+    <dt>Issuer</dt><dd>${esc(claims.iss || '-')}</dd>
+    <dt>Audience</dt><dd>${esc([].concat(claims.aud || '-').join(', '))}</dd>
+    <dt>Expires</dt><dd>${esc(expText(claims))}</dd>
+    <dt>Access</dt><dd>${sc.length ? sc.map(s => `<span class="chip">${esc(s)}</span>`).join('') : 'none in the scp claim'}</dd>`;
+  if (!sc.length && claims.roles) rows += `<dt>Note</dt><dd>This token has <b>roles</b> but no <b>scp</b>. The gateway reads scp only, so scope checks will fail with 403.</dd>`;
+  el.innerHTML = '<dl class="kv">' + rows + '</dl>';
+}
+
+async function loadApis() {
+  let ok = false;
+  try {
+    const r = await fetch('/admin/apis', { headers: auth() });
+    if (r.ok) {
+      const d = await r.json();
+      apis = d.map(x => ({ id: x.id, path: x.path || ('/api/v1/' + x.gatewayContextPath + '/**'), scope: x.requiredScope }));
+      $('listNote').textContent = 'Listed from the API registry.';
+      ok = true;
+    }
+  } catch (e) {}
+  if (!ok) {
+    const keep = apis.filter(a => a.manual);
+    apis = [
+      { id: 'user-service', path: '/api/v1/user-service/**', scope: 'api.read' },
+      { id: 'order-service', path: '/api/v1/order-service/**', scope: 'order.read' }
+    ].concat(keep);
+    $('listNote').textContent = 'Showing the standard APIs. Only administrators can register new APIs.';
+  }
+}
+
+async function probe(a) {
+  access[a.id] = 'wait'; renderApis();
+  try {
+    const r = await fetch(base(a.path), { headers: auth() });
+    access[a.id] = r.status === 401 ? 'bad' : r.status === 403 ? 'no' : r.status === 429 ? 'limit' : 'ok';
+  } catch (e) { access[a.id] = 'err'; }
+  renderApis();
+}
+async function probeAll() { for (const a of apis) await probe(a); }
+
+const labels = { ok: ['Can call', 'b-ok'], no: ['No access', 'b-no'], bad: ['Token rejected', 'b-no'], limit: ['Rate limited', 'b-warn'], wait: ['Checking', 'b-wait'], err: ['Unreachable', 'b-warn'] };
+function renderApis() {
+  $('apiList').innerHTML = apis.length ? apis.map((a, i) => {
+    const l = labels[access[a.id]] || ['Not checked', 'b-wait'];
+    return `<button class="api${$('path').value.startsWith(base(a.path)) ? ' sel' : ''}" data-i="${i}"><span><strong>${esc(a.id)}</strong><small>${esc(a.path)}${a.scope ? ' needs ' + esc(a.scope) : ''}</small></span><span class="badge ${l[1]}">${l[0]}</span></button>`;
+  }).join('') : '<div class="empty">No APIs found.</div>';
+  document.querySelectorAll('.api').forEach(b => b.onclick = () => { $('path').value = base(apis[b.dataset.i].path); renderApis(); });
+}
+
+function findApi(path) {
+  return apis.filter(a => path.startsWith(base(a.path))).sort((x, y) => base(y.path).length - base(x.path).length)[0];
+}
+
+function pipeline(status, hdrs, api, err) {
+  const sc = scopesOf(claims), need = api && api.scope;
+  const out = [];
+  const tls = location.protocol === 'https:';
+  out.push(['Transport', err ? 'fail' : tls ? 'pass' : 'warn',
+    err ? 'The request did not reach the gateway: ' + err : tls ? 'Sent over HTTPS, so TLS encrypted the request and your token in transit.' : 'Sent over plain HTTP. Fine for local testing, but the token is readable on the network.']);
+  out.push(['Token attached', token ? 'pass' : 'fail', token ? 'Authorization: Bearer header added to the request.' : 'No token was sent, so the gateway will reject protected routes.']);
+  out.push(['Token contents', !token ? 'skip' : !claims ? 'warn' : (claims.exp && claims.exp * 1000 < Date.now()) ? 'fail' : 'pass',
+    !token ? 'Nothing to read.' : !claims ? 'Opaque token, so claims cannot be read here.' : 'Expires ' + expText(claims) + '. Scopes: ' + ((sc || []).join(', ') || 'none') + '.']);
+  if (err) return out;
+  let stop = false;
+  const gw = (name, state, note) => out.push([name, stop ? 'skip' : state, stop ? 'Not reached.' : note]) && (state === 'fail' && (stop = true));
+  gw('Correlation ID', hdrs['x-correlation-id'] ? 'pass' : 'warn', hdrs['x-correlation-id'] ? 'Request tagged ' + hdrs['x-correlation-id'] + '. Use it to find this call in the gateway logs.' : 'No X-Correlation-ID header on the response.');
+  gw('Rate limit', status === 429 ? 'fail' : 'pass', status === 429 ? 'Blocked with 429: too many requests from your address in the last minute.' : 'Within the per-minute request limit.');
+  gw('Token validation', status === 401 ? 'fail' : 'pass', status === 401 ? 'Rejected with 401: the token is missing, expired, or has a bad signature, issuer or audience.' : 'Signature, issuer, audience and expiry accepted.');
+  gw('Access check', status === 403 ? 'fail' : 'pass', status === 403
+    ? (hdrs['x-auth-decision'] === 'user-not-allowed' ? 'Blocked with 403: you are signed in and your token has the scope, but your email is not on the approved users list. Ask an admin to add it.' : 'Blocked with 403. Required scope: ' + (need || 'not visible to you') + '. Your token has: ' + ((sc || []).join(', ') || 'no scp scopes') + '.')
+    : 'Token scope matches ' + (need ? need : 'the API\'s required scope') + '.');
+  gw('Route to backend', status >= 500 ? 'fail' : status === 404 ? 'warn' : 'pass',
+    status === 503 ? 'Backend unavailable: the circuit breaker returned its fallback.' : status >= 500 ? 'Backend answered with ' + status + '.' : status === 404 ? 'Authorized, but the backend has no resource at this path.' : 'Forwarded to the backend, which answered ' + status + '.');
+  return out;
+}
+
+function renderFlow(steps) {
+  const icon = { pass: '\u2713', fail: '\u2715', warn: '!', skip: '-' };
+  $('flow').innerHTML = steps.map((s, i) => `<li class="${s[1]} in" style="--i:${i}"><span class="dot">${icon[s[1]]}</span><div><h3>${esc(s[0])}</h3><p>${esc(s[2])}</p></div></li>`).join('');
+}
+
+async function send() {
+  await freshToken();
+  const method = $('method').value, path = $('path').value.trim();
+  const opts = { method, headers: { ...auth() } };
+  if (method !== 'GET' && $('body').value.trim()) { opts.body = $('body').value; opts.headers['Content-Type'] = 'application/json'; }
+  const t0 = performance.now(); let res = null, text = '', err = null;
+  try { res = await fetch(path, opts); text = await res.text(); } catch (e) { err = e.message || 'network error'; }
+  const ms = Math.round(performance.now() - t0);
+  const hdrs = {}; if (res) res.headers.forEach((v, k) => hdrs[k] = v);
+  const status = res ? res.status : 0;
+  renderFlow(pipeline(status, hdrs, findApi(path), err));
+  const cls = status >= 500 || !status ? 's5' : status >= 400 ? 's4' : 's2';
+  $('resHead').innerHTML = res ? `<span class="status ${cls}">${status}</span> <span class="hint">${ms} ms</span>` : '';
+  let body = text; try { body = JSON.stringify(JSON.parse(text), null, 2); } catch (e) {}
+  $('res').innerHTML = res
+    ? `<pre>${esc(body.slice(0, 4000) || '(empty body)')}</pre><details><summary>Response headers</summary><pre>${esc(Object.entries(hdrs).map(([k, v]) => k + ': ' + v).join('\n'))}</pre></details>`
+    : `<span class="hint" style="margin:0">${esc(err)}</span>`;
+  history.unshift({ t: new Date().toLocaleTimeString(), r: method + ' ' + path, s: status || 'failed', ms });
+  history = history.slice(0, 15);
+  $('hist').innerHTML = history.map(h => `<tr><td>${esc(h.t)}</td><td>${esc(h.r)}</td><td>${esc(h.s)}</td><td>${h.ms} ms</td></tr>`).join('');
+}
+
+$('connect').onclick = async () => {
+  const typed = $('token').value.trim();
+  if (typed || !signedIn) token = typed;
+  claims = token ? decode(token) : null; access = {};
+  renderToken(); await loadApis(); renderApis(); await probeAll();
+};
+$('local').onclick = () => { $('token').value = 'local-admin-token'; $('connect').click(); };
+$('send').onclick = send;
+$('path').oninput = renderApis;
+
+// ---- Microsoft sign-in (MSAL, authorization code + PKCE) ----
+let pca = null, scopes = [], signedIn = false;
+async function initAuth() {
+  if (typeof msal === 'undefined') return;           // msal-browser.min.js not deployed: manual token only
+  let c; try { c = await (await fetch('/ui-config')).json(); } catch (e) { return; }
+  if (!c.clientId || !c.tenantId || !c.apiAppId) return;
+  scopes = ['api://' + c.apiAppId + '/.default'];
+  pca = new msal.PublicClientApplication({
+    auth: { clientId: c.clientId, authority: 'https://login.microsoftonline.com/' + c.tenantId,
+            redirectUri: location.origin + '/tryit.html' },
+    cache: { cacheLocation: 'sessionStorage' }
+  });
+  await pca.initialize();
+  $('authRow').hidden = false; $('manualBox').hidden = true;
+  let failed = false;
+  const r = await pca.handleRedirectPromise().catch(e => { failed = true; $('who').textContent = 'Sign-in failed: ' + e.message; return null; });
+  const acct = (r && r.account) || pca.getAllAccounts()[0];
+  if (acct) { pca.setActiveAccount(acct); await applySignedIn(acct); }
+  else if (!failed) { $('who').textContent = 'Redirecting to Microsoft sign-in...'; pca.loginRedirect({ scopes }); }
+}
+async function freshToken() {
+  if (!pca || !pca.getActiveAccount()) return;
+  try {
+    token = (await pca.acquireTokenSilent({ scopes, account: pca.getActiveAccount() })).accessToken;
+    claims = decode(token);
+  } catch (e) { $('who').textContent = 'Session expired. Sign in again.'; signedIn = false; $('signin').hidden = false; $('signout').hidden = true; }
+}
+async function applySignedIn(acct) {
+  signedIn = true;
+  $('who').textContent = 'Signed in as ' + acct.username;
+  $('signin').hidden = true; $('signout').hidden = false;
+  await freshToken(); renderToken(); await loadApis(); renderApis(); await probeAll();
+}
+$('signin').onclick = () => pca.loginRedirect({ scopes });
+$('signout').onclick = () => pca.logoutRedirect();
+initAuth();
+</script>
+</body>
+</html>
