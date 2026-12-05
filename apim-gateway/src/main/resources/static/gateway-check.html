@@ -50,7 +50,7 @@
     .heading p { margin: 7px 0 0; color: var(--muted); font-size: 13px; }
     .probe {
       display: grid;
-      grid-template-columns: minmax(240px, 1fr) minmax(240px, 1fr) auto;
+      grid-template-columns: 130px minmax(240px, 1fr) minmax(240px, 1fr) auto;
       align-items: end;
       gap: 12px;
       padding: 16px;
@@ -59,8 +59,11 @@
       border-left: 4px solid var(--forest);
     }
     label { display: block; margin-bottom: 6px; color: #40514e; font-size: 11px; font-weight: 700; }
-    input { width: 100%; min-height: 40px; padding: 8px 10px; color: var(--ink); background: #fff; border: 1px solid #becbc6; border-radius: 2px; outline: none; }
-    input:focus { border-color: #267c70; box-shadow: 0 0 0 2px #267c7024; }
+    input, select, textarea { width: 100%; min-height: 40px; padding: 8px 10px; color: var(--ink); background: #fff; border: 1px solid #becbc6; border-radius: 2px; outline: none; }
+    select { cursor: pointer; }
+    textarea { min-height: 86px; resize: vertical; font: 12px/1.5 Consolas, monospace; }
+    input:focus, select:focus, textarea:focus { border-color: #267c70; box-shadow: 0 0 0 2px #267c7024; }
+    .request-body { grid-column: 1 / -1; }
     .btn { min-height: 40px; padding: 8px 16px; border: 1px solid var(--forest); border-radius: 2px; color: #fff; background: var(--forest); font-size: 12px; font-weight: 700; }
     .btn:hover { background: var(--forest-dark); }
     .btn:disabled { cursor: wait; opacity: .65; }
@@ -124,6 +127,18 @@
 
     <section class="probe" aria-label="Gateway request probe">
       <div>
+        <label for="requestMethod">HTTP method</label>
+        <select id="requestMethod">
+          <option value="GET">GET</option>
+          <option value="POST">POST</option>
+          <option value="PUT">PUT</option>
+          <option value="PATCH">PATCH</option>
+          <option value="DELETE">DELETE</option>
+          <option value="HEAD">HEAD</option>
+          <option value="OPTIONS">OPTIONS</option>
+        </select>
+      </div>
+      <div>
         <label for="requestPath">Request path</label>
         <input id="requestPath" type="text" value="/api/v1/user-service/" spellcheck="false">
       </div>
@@ -132,6 +147,10 @@
         <input id="accessToken" type="password" autocomplete="off" placeholder="Bearer token">
       </div>
       <button class="btn" id="runButton" type="button">Run gateway check</button>
+      <div class="request-body">
+        <label for="requestBody">Request body (optional JSON)</label>
+        <textarea id="requestBody" spellcheck="false" placeholder="{&#10;  &quot;name&quot;: &quot;example&quot;&#10;}"></textarea>
+      </div>
     </section>
 
     <div class="layout">
@@ -158,8 +177,10 @@
 
   <script>
     (() => {
+      const methodInput = document.getElementById("requestMethod");
       const pathInput = document.getElementById("requestPath");
       const tokenInput = document.getElementById("accessToken");
+      const bodyInput = document.getElementById("requestBody");
       const runButton = document.getElementById("runButton");
       const timeline = document.getElementById("timeline");
       const summary = document.getElementById("summary");
@@ -221,14 +242,21 @@
           timeline.querySelector(".step:last-child").remove();
           addStep("1", "Gateway health", healthResponse.ok ? "Health endpoint responded successfully." : `Health endpoint returned HTTP ${healthResponse.status}.`, healthResponse.ok ? "pass" : "fail");
 
-          addStep("2", "Request format", `Method: GET; path: ${path}`, "pass");
+          const method = methodInput.value;
+          const body = bodyInput.value.trim();
+          addStep("2", "Request format", `Method: ${method}; path: ${path}`, "pass");
 
           const headers = new Headers();
+          if (body && !["GET", "HEAD"].includes(method)) {
+            headers.set("Content-Type", "application/json");
+          }
           if (tokenInput.value.trim()) headers.set("Authorization", `Bearer ${tokenInput.value.trim()}`);
           addStep("3", "Authentication", tokenInput.value.trim() ? "Bearer token was included in the request." : "No bearer token was included.", tokenInput.value.trim() ? "warn" : "warn");
 
           const probeStarted = performance.now();
-          const response = await fetch(path, { headers, cache: "no-store" });
+          const requestOptions = { method, headers, cache: "no-store" };
+          if (body && !["GET", "HEAD"].includes(method)) requestOptions.body = body;
+          const response = await fetch(path, requestOptions);
           const elapsed = Math.round(performance.now() - probeStarted);
           const totalElapsed = Math.round(performance.now() - started);
           const text = await response.text();
