@@ -47,6 +47,16 @@ management:
       application: ${spring.application.name}
 
 app:
+  ui:
+    tenant-id: ${APP_UI_TENANT_ID:}
+    client-id: ${APP_UI_CLIENT_ID:}
+    api-app-id: ${APP_UI_API_APP_ID:}
+  entra:
+    client-id: ${APP_ENTRA_CLIENT_ID:}
+    client-secret: ${APP_ENTRA_CLIENT_SECRET:}
+    invite-redirect-url: ${APP_ENTRA_INVITE_REDIRECT_URL:https://myapplications.microsoft.com}
+  security:
+    audiences: ${APP_SECURITY_AUDIENCES:}
   allowed-hosts: ${API_ALLOWED_HOSTS:user-service,order-service}
   services:
     - id: user-service

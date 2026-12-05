@@ -14,6 +14,13 @@ services:
       API_ALLOWED_HOSTS: user-service,order-service
       AZURE_ENTRA_ISSUER_URI: ${AZURE_ENTRA_ISSUER_URI:-}
       AZURE_ENTRA_JWK_SET_URI: ${AZURE_ENTRA_JWK_SET_URI:-}
+      APP_UI_TENANT_ID: ${APP_UI_TENANT_ID:-}
+      APP_UI_CLIENT_ID: ${APP_UI_CLIENT_ID:-}
+      APP_UI_API_APP_ID: ${APP_UI_API_APP_ID:-}
+      APP_ENTRA_CLIENT_ID: ${APP_ENTRA_CLIENT_ID:-}
+      APP_ENTRA_CLIENT_SECRET: ${APP_ENTRA_CLIENT_SECRET:-}
+      APP_ENTRA_INVITE_REDIRECT_URL: ${APP_ENTRA_INVITE_REDIRECT_URL:-https://myapplications.microsoft.com}
+      APP_SECURITY_AUDIENCES: ${APP_SECURITY_AUDIENCES:-}
     depends_on:
       user-service:
         condition: service_started

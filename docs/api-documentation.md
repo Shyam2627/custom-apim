@@ -132,10 +132,21 @@ Open `/tryit.html` to:
 UI identifiers are public configuration values:
 
 ```text
-APP_UI_TENANT_ID
-APP_UI_CLIENT_ID
-APP_UI_API_APP_ID
+APP_UI_TENANT_ID=<directory tenant id>
+APP_UI_CLIENT_ID=<public SPA client id>
+APP_UI_API_APP_ID=<API app-registration or enterprise-application id>
 ```
+
+Graph user administration also requires:
+
+```text
+APP_ENTRA_CLIENT_ID=<confidential Graph client id>
+APP_ENTRA_CLIENT_SECRET=<Graph client secret>
+APP_ENTRA_INVITE_REDIRECT_URL=https://myapplications.microsoft.com
+APP_SECURITY_AUDIENCES=<comma-separated accepted JWT audiences>
+```
+
+`APP_ENTRA_CLIENT_SECRET` is secret and must be supplied through a secret manager or secure environment variable. It must not be committed to Git or exposed through `/ui-config`.
 
 The API tester never stores or logs the token outside page memory. The gateway still enforces JWT and scope checks on every API call.
 
