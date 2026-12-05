@@ -2,8 +2,15 @@ name: Build
 
 on:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
+      - master
+      - feature/new-userui
   pull_request:
+    branches:
+      - main
+      - master
+      - feature/new-userui
 
 jobs:
   build:
