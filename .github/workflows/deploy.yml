@@ -36,8 +36,8 @@ env:
   AZURE_ENTRA_JWK_SET_URI: ${{ vars.AZURE_ENTRA_JWK_SET_URI }}
   USER_SERVICE_FQDN: user-service.ashyplant-e3e8866b.malaysiawest.azurecontainerapps.io
   ORDER_SERVICE_FQDN: order-service.ashyplant-e3e8866b.malaysiawest.azurecontainerapps.io
-  AZURE_SQL_SERVER: ${{ vars.AZURE_SQL_SERVER }}
-  AZURE_SQL_DATABASE: ${{ vars.AZURE_SQL_DATABASE }}
+  AZURE_SQL_SERVER: ${{ vars.AZURE_SQL_SERVER || 'custom-apim.database.windows.net' }}
+  AZURE_SQL_DATABASE: ${{ vars.AZURE_SQL_DATABASE || 'custom-apim' }}
 
 jobs:
   deploy-user-service:
@@ -195,6 +195,11 @@ jobs:
 
       - name: Deploy custom-apim
         run: |
+          if [[ -z "$AZURE_SQL_SERVER" || -z "$AZURE_SQL_DATABASE" ]]; then
+            echo "AZURE_SQL_SERVER and AZURE_SQL_DATABASE must be configured for Azure SQL." >&2
+            exit 1
+          fi
+
           ENV_VARS=(
             "USER_SERVICE_URL=https://$USER_SERVICE_FQDN"
             "ORDER_SERVICE_URL=https://$ORDER_SERVICE_FQDN"

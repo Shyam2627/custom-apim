@@ -122,6 +122,10 @@ Open **Settings → Secrets and variables → Actions → Variables** and add:
 - `AZURE_SQL_SERVER=<logical-server-name>.database.windows.net`
 - `AZURE_SQL_DATABASE=custom-apim`
 
+The workflow defaults these to `custom-apim.database.windows.net` and `custom-apim`
+if the corresponding variables are not set. Override them if your SQL server or
+database uses a different name.
+
 In Azure Portal, open **Container App → custom-apim → Secrets** and add:
 
 - `db-user` with the SQL username
