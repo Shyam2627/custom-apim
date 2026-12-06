@@ -36,6 +36,8 @@ env:
   AZURE_ENTRA_JWK_SET_URI: ${{ vars.AZURE_ENTRA_JWK_SET_URI }}
   USER_SERVICE_FQDN: user-service.ashyplant-e3e8866b.malaysiawest.azurecontainerapps.io
   ORDER_SERVICE_FQDN: order-service.ashyplant-e3e8866b.malaysiawest.azurecontainerapps.io
+  AZURE_SQL_SERVER: ${{ vars.AZURE_SQL_SERVER }}
+  AZURE_SQL_DATABASE: ${{ vars.AZURE_SQL_DATABASE }}
 
 jobs:
   deploy-user-service:
@@ -199,14 +201,23 @@ jobs:
             "API_ALLOWED_HOSTS=$USER_SERVICE_FQDN,$ORDER_SERVICE_FQDN"
             "AZURE_ENTRA_ISSUER_URI=$AZURE_ENTRA_ISSUER_URI"
             "AZURE_ENTRA_JWK_SET_URI=$AZURE_ENTRA_JWK_SET_URI"
+            "SPRING_DATASOURCE_URL=jdbc:sqlserver://$AZURE_SQL_SERVER:1433;database=$AZURE_SQL_DATABASE;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30;authentication=ActiveDirectoryManagedIdentity"
           )
 
           if az containerapp show --name custom-apim --resource-group "$RESOURCE_GROUP" >/dev/null 2>&1; then
+            az containerapp identity assign \
+              --name custom-apim \
+              --resource-group "$RESOURCE_GROUP" \
+              --system-assigned >/dev/null
             az containerapp update \
               --name custom-apim \
               --resource-group "$RESOURCE_GROUP" \
               --image "$IMAGE" \
               --set-env-vars "${ENV_VARS[@]}"
+            az containerapp update \
+              --name custom-apim \
+              --resource-group "$RESOURCE_GROUP" \
+              --remove-env-vars SPRING_DATASOURCE_USERNAME SPRING_DATASOURCE_PASSWORD
           else
             az containerapp create \
               --name custom-apim \
@@ -218,4 +229,8 @@ jobs:
               --min-replicas 0 \
               --max-replicas 1 \
               --env-vars "${ENV_VARS[@]}"
+            az containerapp identity assign \
+              --name custom-apim \
+              --resource-group "$RESOURCE_GROUP" \
+              --system-assigned >/dev/null
           fi

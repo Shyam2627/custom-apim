@@ -4,10 +4,11 @@ server:
 spring:
   application:
     name: apim-gateway
-  r2dbc:
-    url: ${SPRING_R2DBC_URL:r2dbc:h2:mem:///apim?options=DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}
-    username: ${SPRING_R2DBC_USERNAME:sa}
-    password: ${SPRING_R2DBC_PASSWORD:}
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:sqlserver://custom-apim.database.windows.net:1433;database=custom-apim;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30;authentication=ActiveDirectoryManagedIdentity}
+  jpa:
+    hibernate:
+      ddl-auto: none
   sql:
     init:
       mode: always

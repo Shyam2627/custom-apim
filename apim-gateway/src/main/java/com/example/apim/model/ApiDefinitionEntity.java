@@ -1,36 +1,33 @@
 package com.example.apim.model;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.annotation.Transient;
-import org.springframework.data.domain.Persistable;
-import org.springframework.data.relational.core.mapping.Column;
-import org.springframework.data.relational.core.mapping.Table;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
-@Table("api_definitions")
-public class ApiDefinitionEntity implements Persistable<String> {
+@Entity
+@Table(name = "api_definitions")
+public class ApiDefinitionEntity {
 
     @Id
+    @Column(name = "id", length = 64, nullable = false)
     private String id;
-    @Column("route_path")
+    @Column(name = "route_path", length = 256, nullable = false, unique = true)
     private String path;
-    @Column("gateway_context_path")
+    @Column(name = "gateway_context_path", length = 128)
     private String gatewayContextPath;
-    @Column("upstream_uri")
+    @Column(name = "upstream_uri", length = 2048, nullable = false)
     private String uri;
-    @Column("upstream_context_path")
+    @Column(name = "upstream_context_path", length = 512)
     private String upstreamContextPath;
-    @Column("strip_prefix")
+    @Column(name = "strip_prefix", nullable = false)
     private int stripPrefix;
-    @Column("required_scope")
+    @Column(name = "required_scope", length = 128, nullable = false)
     private String requiredScope;
-    @Column("remove_authorization_header")
+    @Column(name = "remove_authorization_header", nullable = false)
     private boolean removeAuthorizationHeader;
-    @Transient
-    private boolean newEntity;
 
     public ApiDefinitionEntity() {
-        this.newEntity = false;
     }
 
     public ApiDefinitionEntity(String id, String path, String uri, int stripPrefix,
@@ -50,7 +47,6 @@ public class ApiDefinitionEntity implements Persistable<String> {
         this.stripPrefix = stripPrefix;
         this.requiredScope = requiredScope;
         this.removeAuthorizationHeader = removeAuthorizationHeader;
-        this.newEntity = true;
     }
 
     private static String inferGatewayContext(String path) {
@@ -69,13 +65,6 @@ public class ApiDefinitionEntity implements Persistable<String> {
         }
     }
 
-    @Override
-    @JsonIgnore
-    public boolean isNew() {
-        return newEntity;
-    }
-
-    @Override
     public String getId() { return id; }
 
     public void setId(String id) { this.id = id; }

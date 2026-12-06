@@ -39,7 +39,7 @@ public class DatabaseRouteDefinitionRepository implements RouteDefinitionReposit
                 .doOnNext(api -> log.debug("Loading Gateway route id={} gatewayContext={} upstreamContext={} host={}",
                         api.getId(), api.getGatewayContextPath(), api.getUpstreamContextPath(), api.getUri()))
                 .map(this::toRouteDefinition)
-                .doOnError(error -> log.error("Failed to load Gateway routes from H2 reason={}", error.getMessage(), error));
+                .doOnError(error -> log.error("Failed to load Gateway routes from database reason={}", error.getMessage(), error));
     }
 
     @Override

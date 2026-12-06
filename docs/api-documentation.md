@@ -23,7 +23,7 @@ token `local-admin-token`. Paste it into the admin page to connect. Override it 
 `LOCAL_ADMIN_TOKEN` in your local environment if desired. Never activate the `local`
 profile in Azure or another shared environment; use Entra-issued tokens there.
 
-New API definitions and approved upstream hosts are stored in embedded H2 and can be
+New API definitions and approved upstream hosts are stored in Azure SQL Database and can be
 added while the gateway runs. Approve an external hostname in the admin page before
 creating an API that points to it; this does not require a restart. The host endpoints
 require `SCOPE_apim.admin`:
@@ -69,12 +69,32 @@ curl -X POST http://localhost:8080/admin/apis \
   --data @api-definition.json
 ```
 
-## H2 storage
-The gateway uses an in-memory H2 database. It requires no separate database container,
-storage mount, or database credentials. API definitions are lost when the gateway
-restarts or is replaced with a new Container Apps revision; the configured user and
-order routes are seeded again at startup. Use persistent database storage if runtime
-definitions must survive restarts.
+## Azure SQL Database storage
+The gateway uses Azure SQL Database. Docker Compose does not create a SQL Server
+container or volume.
+
+Runtime API definitions and approved hosts survive gateway restarts and Container Apps
+replica scaling. The gateway runs `schema.sql` at startup to create the tables if
+they do not already exist. There is no migration history or automatic upgrade
+tracking; changes to existing databases must be applied manually, with `schema.sql`
+kept in sync for new databases.
+
+The SQL Server-compatible `schema.sql` initializes missing tables at startup. Test
+runs use H2 with a separate test schema.
+
+Configure the database connection with:
+
+- `SPRING_DATASOURCE_URL`
+
+Azure deployments use the Container App's system-assigned managed identity.
+Connections use TLS with certificate validation enabled.
+
+Example JDBC URL for Azure SQL Database with managed-identity authentication:
+
+```text
+jdbc:sqlserver://<server>.database.windows.net:1433;database=custom-apim;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30;authentication=ActiveDirectoryManagedIdentity
+```
+
 
 ## Health endpoints
 - /actuator/health
