@@ -85,15 +85,21 @@ runs use H2 with a separate test schema.
 Configure the database connection with:
 
 - `SPRING_DATASOURCE_URL`
+- `SPRING_DATASOURCE_USERNAME`
+- `SPRING_DATASOURCE_PASSWORD`
 
-Azure deployments use the Container App's system-assigned managed identity.
-Connections use TLS with certificate validation enabled.
+Azure deployments authenticate with the SQL username and password configured for
+the database. The password is stored as an Azure Container Apps secret. Connections
+use TLS with certificate validation enabled.
 
-Example JDBC URL for Azure SQL Database with managed-identity authentication:
+Example JDBC URL for Azure SQL Database with SQL authentication:
 
 ```text
-jdbc:sqlserver://<server>.database.windows.net:1433;database=custom-apim;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30;authentication=ActiveDirectoryManagedIdentity
+jdbc:sqlserver://<server>.database.windows.net:1433;database=custom-apim;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30
 ```
+
+`SPRING_DATASOURCE_USERNAME` is the SQL username, and
+`SPRING_DATASOURCE_PASSWORD` is the SQL password.
 
 
 ## Health endpoints

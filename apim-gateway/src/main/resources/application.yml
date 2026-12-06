@@ -5,7 +5,9 @@ spring:
   application:
     name: apim-gateway
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:sqlserver://custom-apim.database.windows.net:1433;database=custom-apim;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30;authentication=ActiveDirectoryManagedIdentity}
+    url: ${SPRING_DATASOURCE_URL:jdbc:sqlserver://custom-apim.database.windows.net:1433;database=custom-apim;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30}
+    username: ${SPRING_DATASOURCE_USERNAME:}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
   jpa:
     hibernate:
       ddl-auto: none

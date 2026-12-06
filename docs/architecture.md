@@ -28,8 +28,9 @@ Definitions survive gateway restarts and Container Apps replica scaling as long 
 The gateway receives the database connection from these environment variables:
 
 - `SPRING_DATASOURCE_URL`
+- `SPRING_DATASOURCE_USERNAME`
+- `SPRING_DATASOURCE_PASSWORD`
 
-Azure deployments use the Container App's system-assigned managed identity.
-Connections use TLS with certificate validation enabled. Local development can
-override the URL to use `ActiveDirectoryDefault`; credentials must be available
-to the gateway process.
+Azure deployments use SQL username/password authentication. The password is
+provided to the Container App through a secret reference. Connections use TLS with
+certificate validation enabled.

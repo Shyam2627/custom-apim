@@ -46,13 +46,11 @@ GitHub -> GitHub Actions -> GHCR -> Azure Container Apps
    ```bash
    mvn clean verify
    ```
-3. For local development, set the Azure SQL URL to use `ActiveDirectoryDefault`.
-   When running the gateway directly on your host, this can use your Azure CLI
-   login. Docker Compose needs an Azure Identity credential available inside the
-   container; a host `az login` is not automatically shared.
+3. Set the SQL username/password and Azure SQL URL for local development:
    ```powershell
-   az login
-   $env:SPRING_DATASOURCE_URL="jdbc:sqlserver://<server>.database.windows.net:1433;database=custom-apim;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30;authentication=ActiveDirectoryDefault"
+   $env:AZURE_SQL_USERNAME="<sql-username>"
+   $env:AZURE_SQL_PASSWORD="<sql-password>"
+   $env:SPRING_DATASOURCE_URL="jdbc:sqlserver://<server>.database.windows.net:1433;database=custom-apim;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30"
    ```
 4. Start services:
    ```bash
@@ -104,7 +102,8 @@ Configure repository variables:
 - `AZURE_SQL_DATABASE`
 
 The workflow uses `${{ secrets.GITHUB_TOKEN }}` and `packages: write`; no custom GHCR secret is required.
-The workflow enables a system-assigned managed identity on the gateway Container
-App for Azure SQL access. No SQL username or password secret is needed.
+Before deployment, add the SQL username and password as secrets named `db-user`
+and `db-password` on the `custom-apim` Container App. The workflow references
+these secrets without exposing their values to GitHub Actions.
 
 After the first workflow run, set the three GHCR packages to public if Azure should pull them without registry credentials.

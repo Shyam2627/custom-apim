@@ -52,40 +52,26 @@ data, and 32 GB backup storage per database, subject to eligibility and service
 limits. Check the Azure portal cost summary before deployment; networking and other
 Azure resources can still incur charges.
 
-## 3. Configure Microsoft Entra database access
+## 3. Configure SQL authentication
 
-The screenshot shows the Container App's system-assigned identity is **Off**.
-Enable it in Azure Portal:
-
-1. Open Container Apps > `custom-apim` > **Security > Identity**.
-2. On the **System assigned** tab, change **Status** to **On** and select **Save**.
-3. Confirm Azure shows a principal/object ID after the save completes.
-
-The GitHub workflow and `deploy.sh` also enable this identity during deployment.
-You do not need a separate service principal, app registration, client ID, or
-client secret for database authentication. The Container App's managed identity
-is itself an Entra principal; the `CREATE USER` statement below maps it into SQL
-so Azure SQL can authorize it.
-Set a Microsoft Entra administrator on the logical SQL server. In the `custom-apim`
-database, create a contained database user for the Container App identity and grant
-the permissions needed for startup schema creation and runtime CRUD:
+Use the SQL username and password you created for the `custom-apim` database.
+Ensure the database user has the permissions needed for startup schema creation
+and runtime CRUD:
 
 ```sql
-CREATE USER [custom-apim] FROM EXTERNAL PROVIDER;
-GRANT CREATE TABLE TO [custom-apim];
-GRANT ALTER ON SCHEMA::dbo TO [custom-apim];
-GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::dbo TO [custom-apim];
+GRANT CREATE TABLE TO [<sql-username>];
+GRANT ALTER ON SCHEMA::dbo TO [<sql-username>];
+GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::dbo TO [<sql-username>];
 ```
 
-The application uses Spring Data JPA with the SQL Server driver's
-`ActiveDirectoryManagedIdentity` authentication. No SQL username or password is
-required. Ensure SQL firewall/network rules also allow the Container App to reach
-the server. Restart or redeploy the gateway after granting database access.
+The application uses Spring Data JPA with SQL Server username/password
+authentication. Store the password as an Azure Container Apps secret. Ensure SQL
+firewall/network rules also allow the Container App to reach the server.
 
 ## 4. Configure Microsoft Entra API authentication
 
 Create an app registration that represents the gateway API. This is for validating
-client JWTs and is separate from the Container App identity used for database access.
+client JWTs and is separate from the SQL database credentials.
 Configure these values:
 
 ```text
@@ -136,6 +122,14 @@ Open **Settings → Secrets and variables → Actions → Variables** and add:
 - `AZURE_SQL_SERVER=<logical-server-name>.database.windows.net`
 - `AZURE_SQL_DATABASE=custom-apim`
 
+In Azure Portal, open **Container App → custom-apim → Secrets** and add:
+
+- `db-user` with the SQL username
+- `db-password` with the SQL password
+
+The deployment workflow references both Container Apps secrets directly. The
+`custom-apim` Container App must exist and contain these secrets before deployment.
+Do not add the SQL password to repository files or GitHub Actions variables.
 No Docker Hub or Azure Container Registry secret is required.
 
 ## 7. Configure GHCR packages

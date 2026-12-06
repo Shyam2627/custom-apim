@@ -201,36 +201,29 @@ jobs:
             "API_ALLOWED_HOSTS=$USER_SERVICE_FQDN,$ORDER_SERVICE_FQDN"
             "AZURE_ENTRA_ISSUER_URI=$AZURE_ENTRA_ISSUER_URI"
             "AZURE_ENTRA_JWK_SET_URI=$AZURE_ENTRA_JWK_SET_URI"
-            "SPRING_DATASOURCE_URL=jdbc:sqlserver://$AZURE_SQL_SERVER:1433;database=$AZURE_SQL_DATABASE;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30;authentication=ActiveDirectoryManagedIdentity"
+            "SPRING_DATASOURCE_URL=jdbc:sqlserver://$AZURE_SQL_SERVER:1433;database=$AZURE_SQL_DATABASE;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30"
+            "SPRING_DATASOURCE_USERNAME=secretref:db-user"
+            "SPRING_DATASOURCE_PASSWORD=secretref:db-password"
           )
 
           if az containerapp show --name custom-apim --resource-group "$RESOURCE_GROUP" >/dev/null 2>&1; then
-            az containerapp identity assign \
+            SECRET_NAMES=$(az containerapp secret list \
               --name custom-apim \
               --resource-group "$RESOURCE_GROUP" \
-              --system-assigned >/dev/null
+              --query "[].name" \
+              --output tsv)
+            for SECRET_NAME in db-user db-password; do
+              if ! grep -Fxq "$SECRET_NAME" <<< "$SECRET_NAMES"; then
+                echo "Container App custom-apim is missing the '$SECRET_NAME' secret. Add both db-user and db-password in Azure before deploying." >&2
+                exit 1
+              fi
+            done
             az containerapp update \
               --name custom-apim \
               --resource-group "$RESOURCE_GROUP" \
               --image "$IMAGE" \
               --set-env-vars "${ENV_VARS[@]}"
-            az containerapp update \
-              --name custom-apim \
-              --resource-group "$RESOURCE_GROUP" \
-              --remove-env-vars SPRING_DATASOURCE_USERNAME SPRING_DATASOURCE_PASSWORD
           else
-            az containerapp create \
-              --name custom-apim \
-              --resource-group "$RESOURCE_GROUP" \
-              --environment "$CONTAINERAPPS_ENVIRONMENT" \
-              --image "$IMAGE" \
-              --ingress external \
-              --target-port 8080 \
-              --min-replicas 0 \
-              --max-replicas 1 \
-              --env-vars "${ENV_VARS[@]}"
-            az containerapp identity assign \
-              --name custom-apim \
-              --resource-group "$RESOURCE_GROUP" \
-              --system-assigned >/dev/null
+            echo "Container App custom-apim must exist with db-user and db-password secrets before deployment." >&2
+            exit 1
           fi

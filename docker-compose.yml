@@ -14,7 +14,9 @@ services:
       API_ALLOWED_HOSTS: user-service,order-service
       AZURE_ENTRA_ISSUER_URI: ${AZURE_ENTRA_ISSUER_URI:-}
       AZURE_ENTRA_JWK_SET_URI: ${AZURE_ENTRA_JWK_SET_URI:-}
-      SPRING_DATASOURCE_URL: "${SPRING_DATASOURCE_URL:-jdbc:sqlserver://custom-apim.database.windows.net:1433;database=custom-apim;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30;authentication=ActiveDirectoryDefault}"
+      SPRING_DATASOURCE_URL: "${SPRING_DATASOURCE_URL:-jdbc:sqlserver://custom-apim.database.windows.net:1433;database=custom-apim;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30}"
+      SPRING_DATASOURCE_USERNAME: "${AZURE_SQL_USERNAME:?Set AZURE_SQL_USERNAME for SQL authentication}"
+      SPRING_DATASOURCE_PASSWORD: "${AZURE_SQL_PASSWORD:?Set AZURE_SQL_PASSWORD for SQL authentication}"
     depends_on:
       user-service:
         condition: service_started

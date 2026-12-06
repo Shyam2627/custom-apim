@@ -15,11 +15,12 @@
 - Keeps Azure SQL credentials out of source control.
 - Uses TLS for Azure SQL connections.
 
-## Database identity
-Azure Container Apps uses the gateway's system-assigned managed identity to connect
-to Azure SQL. Grant that identity only the database permissions required by the
-gateway; no database password secret is required. Local development can use
-`ActiveDirectoryDefault` with a credential available to the gateway process.
+## Database credentials
+Azure SQL authentication uses a dedicated SQL user with only the permissions
+required by the gateway. Store the SQL password in Azure Container Apps secrets and
+GitHub Actions secrets; do not pass it as a plain Container Apps environment
+variable. Local Docker Compose reads credentials from `AZURE_SQL_USERNAME` and
+`AZURE_SQL_PASSWORD`.
 
 The `local` Spring profile and fixed local admin token are for development only.
 Do not enable it in Azure or shared environments.
